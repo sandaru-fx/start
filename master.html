@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZenTask Pro - Ultimate Settings Edition</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: { 400: '#818cf8', 500: '#6366f1', 600: '#4f46e5' },
+                        dark: { bg: '#030712' }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        #bg-canvas { position: fixed; top: 0; left: 0; z-index: -1; background: #000; transition: opacity 1s; }
+        .glass { background: rgba(255, 255, 255, 0.02); backdrop-filter: blur(15px); border: 1px solid rgba(255, 255, 255, 0.05); }
+        .view-section { display: none; }
+        .view-section.active { display: flex; animation: slideUp 0.4s ease-out; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .nav-btn.active { background: rgba(99, 102, 241, 0.1); color: #818cf8; border-right: 3px solid #6366f1; }
+        .zen-active #sidebar, .zen-active #main-header { display: none !important; }
+        #zen-overlay { display: none; }
+        .zen-active #zen-overlay { display: flex; }
+    </style>
+</head>
+<body class="bg-dark-bg text-gray-200 h-screen overflow-hidden">
+
+    <canvas id="bg-canvas"></canvas>
+
+    <div id="login-view" class="fixed inset-0 z-[500] flex items-center justify-center bg-dark-bg">
+        <div class="glass w-full max-w-md p-10 rounded-[3rem] text-center shadow-2xl">
+            <div class="w-20 h-20 bg-brand-600 rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-2xl">
+                <i class="ri-shield-flash-fill text-white text-4xl"></i>
+            </div>
+            <h1 class="text-3xl font-black mb-8 uppercase tracking-tighter">ZenTask <span class="text-brand-500 text-sm">PRO</span></h1>
+            <form id="login-form" class="space-y-4">
+                <input type="text" id="username" placeholder="Agent Name" class="w-full bg-white/5 border border-white/10 px-6 py-4 rounded-2xl outline-none focus:border-brand-500 text-center font-bold" required>
+                <button type="submit" class="w-full bg-brand-600 hover:bg-brand-500 py-4 rounded-2xl font-black uppercase tracking-widest transition-all">Launch Console</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="zen-overlay" class="fixed inset-0 z-[400] flex-col items-center justify-center text-center p-10 bg-black/90 backdrop-blur-3xl">
+        <h2 class="text-xs tracking-[0.5em] text-brand-400 font-black mb-4 uppercase">Mission Focus Active</h2>
+        <h1 id="zen-task-title" class="text-6xl font-black mb-12 text-white">Focusing...</h1>
+        <button onclick="toggleZenMode()" class="px-12 py-4 rounded-full border border-white/20 hover:bg-white/10 font-bold transition-all">Exit Deep Work</button>
+    </div>
+
+    <div id="main-app" class="hidden relative z-10 h-full flex">
+        <aside id="sidebar" class="w-20 md:w-64 glass border-r border-white/5 flex flex-col p-6">
+            <div class="flex items-center gap-3 mb-12 px-2">
+                <div class="w-10 h-10 bg-brand-600 rounded-xl flex items-center justify-center shadow-lg"><i class="ri-fire-fill text-white"></i></div>
+                <span class="hidden md:block font-black text-xl">ZenTask</span>
+            </div>
+
+            <nav class="flex-1 space-y-3">
+                <button onclick="switchView('dashboard')" id="nav-dashboard" class="nav-btn active w-full flex items-center gap-4 px-4 py-3 rounded-xl transition-all">
+                    <i class="ri-dashboard-3-fill text-xl"></i> <span class="hidden md:block font-bold">Dashboard</span>
+                </button>
+                <button onclick="switchView('kanban')" id="nav-kanban" class="nav-btn w-full flex items-center gap-4 px-4 py-3 rounded-xl transition-all">
+                    <i class="ri-kanban-view text-xl"></i> <span class="hidden md:block font-bold">Quests</span>
+                </button>
+                <button onclick="switchView('stats')" id="nav-stats" class="nav-btn w-full flex items-center gap-4 px-4 py-3 rounded-xl transition-all">
+                    <i class="ri-bar-chart-2-fill text-xl"></i> <span class="hidden md:block font-bold">Analytics</span>
+                </button>
+                <button onclick="switchView('settings')" id="nav-settings" class="nav-btn w-full flex items-center gap-4 px-4 py-3 rounded-xl transition-all">
+                    <i class="ri-settings-4-fill text-xl"></i> <span class="hidden md:block font-bold">Settings</span>
+                </button>
+            </nav>
+
+            <div class="mt-auto p-4 glass rounded-2xl">
+                <div class="flex justify-between text-[10px] font-bold mb-1">
+                    <span id="rank-name" class="text-brand-400">NOVICE</span>
+                    <span>LVL <span id="lvl-display">1</span></span>
+                </div>
+                <div class="w-full bg-white/5 h-1.5 rounded-full overflow-hidden">
+                    <div id="xp-bar" class="h-full bg-brand-500" style="width: 0%"></div>
+                </div>
+            </div>
+        </aside>
+
+        <main class="flex-1 flex flex-col overflow-hidden">
+            <header id="main-header" class="p-8 flex justify-between items-center bg-gradient-to-b from-black/40 to-transparent">
+                <div>
+                    <h2 id="view-title" class="text-3xl font-black uppercase tracking-tighter">Console</h2>
+                    <p class="text-xs text-gray-500 font-bold mt-1">Status: Ready for deployment</p>
+                </div>
+                <div class="flex gap-4">
+                    <button onclick="aiGenerate()" class="bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 px-5 py-2 rounded-xl text-xs font-bold hover:bg-indigo-500/20">AI Plan</button>
+                    <button onclick="addNewTask()" class="bg-brand-600 hover:bg-brand-500 px-6 py-2.5 rounded-xl font-bold shadow-lg shadow-brand-500/30">New Mission</button>
+                </div>
+            </header>
+
+            <section id="view-dashboard" class="view-section active flex-1 p-8 overflow-y-auto">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8 w-full">
+                    <div class="glass p-6 rounded-3xl border-l-4 border-brand-500">
+                        <p class="text-[10px] font-black text-gray-500 uppercase">Active</p>
+                        <p id="stat-active" class="text-4xl font-black mt-1">0</p>
+                    </div>
+                    <div class="glass p-6 rounded-3xl border-l-4 border-green-500">
+                        <p class="text-[10px] font-black text-gray-500 uppercase">Accomplished</p>
+                        <p id="stat-done" class="text-4xl font-black mt-1 text-green-500">0</p>
+                    </div>
+                    <div class="glass p-6 rounded-3xl border-l-4 border-yellow-500 text-center">
+                        <p class="text-[10px] font-black text-gray-500 uppercase">Agent Status</p>
+                        <p id="stat-username" class="text-2xl font-black mt-1 text-yellow-500 italic">AGENT</p>
+                    </div>
+                </div>
+                <div class="glass p-8 rounded-[2.5rem]">
+                    <h3 class="font-black text-lg mb-6"><i class="ri-radar-line text-brand-500"></i> Recent Radar</h3>
+                    <div id="recent-list" class="space-y-3"></div>
+                </div>
+            </section>
+
+            <section id="view-kanban" class="view-section flex-1 p-8 overflow-x-auto gap-8 items-start">
+                <div class="min-w-[340px] w-1/3 flex flex-col h-full">
+                    <h4 class="text-xs font-black text-gray-500 mb-6 uppercase tracking-widest px-2">To-Do</h4>
+                    <div id="col-todo" class="kanban-col space-y-4 flex-1 overflow-y-auto"></div>
+                </div>
+                <div class="min-w-[340px] w-1/3 flex flex-col h-full">
+                    <h4 class="text-xs font-black text-brand-500 mb-6 uppercase tracking-widest px-2">In Progress</h4>
+                    <div id="col-progress" class="kanban-col space-y-4 flex-1 overflow-y-auto"></div>
+                </div>
+                <div class="min-w-[340px] w-1/3 flex flex-col h-full">
+                    <h4 class="text-xs font-black text-green-500 mb-6 uppercase tracking-widest px-2">Done</h4>
+                    <div id="col-done" class="kanban-col space-y-4 flex-1 overflow-y-auto"></div>
+                </div>
+            </section>
+
+            <section id="view-stats" class="view-section flex-1 p-8 overflow-y-auto">
+                <div class="w-full max-w-4xl mx-auto glass p-10 rounded-[3rem]">
+                    <h3 class="text-xl font-black mb-10"><i class="ri-pulse-line text-brand-500"></i> Performance Matrix</h3>
+                    <canvas id="prod-chart" height="140"></canvas>
+                </div>
+            </section>
+
+            <section id="view-settings" class="view-section flex-1 p-8 overflow-y-auto">
+                <div class="w-full max-w-2xl mx-auto space-y-6">
+                    <div class="glass p-8 rounded-[2.5rem] border-l-4 border-brand-500">
+                        <h3 class="text-xl font-black mb-6">Agent Profile</h3>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="text-[10px] font-black text-gray-500 uppercase ml-2 block mb-1">Display Name</label>
+                                <input type="text" id="setting-name" class="w-full bg-white/5 border border-white/10 px-6 py-4 rounded-2xl outline-none focus:border-brand-500 font-bold">
+                            </div>
+                            <button onclick="updateProfile()" class="bg-brand-600 hover:bg-brand-500 px-8 py-3 rounded-xl font-black uppercase text-xs">Save Changes</button>
+                        </div>
+                    </div>
+
+                    <div class="glass p-8 rounded-[2.5rem] border-l-4 border-indigo-500">
+                        <h3 class="text-xl font-black mb-6">Visual Engine</h3>
+                        <div class="flex items-center justify-between p-4 glass rounded-2xl">
+                            <div>
+                                <p class="font-bold">3D Particles Background</p>
+                                <p class="text-xs text-gray-500">Disable if your device is lagging</p>
+                            </div>
+                            <input type="checkbox" id="setting-3d" checked onchange="toggle3DEngine()" class="w-6 h-6 accent-brand-500">
+                        </div>
+                    </div>
+
+                    <div class="glass p-8 rounded-[2.5rem] border-l-4 border-red-500">
+                        <h3 class="text-xl font-black mb-6 text-red-500">Danger Zone</h3>
+                        <div class="flex items-center justify-between p-4 bg-red-500/5 rounded-2xl border border-red-500/20">
+                            <div>
+                                <p class="font-bold text-red-500">Reset All Data</p>
+                                <p class="text-xs text-gray-500">Delete all tasks and progress permanently</p>
+                            </div>
+                            <button onclick="resetEverything()" class="bg-red-600 hover:bg-red-500 px-6 py-2 rounded-xl text-xs font-bold uppercase">Reset</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        // --- DATA ENGINE ---
+        let tasks = JSON.parse(localStorage.getItem('zenV8Tasks')) || [];
+        let gameData = JSON.parse(localStorage.getItem('zenV8Game')) || { xp: 0, level: 1, rank: 'Novice', name: 'Agent', threeD: true };
+
+        const save = () => {
+            localStorage.setItem('zenV8Tasks', JSON.stringify(tasks));
+            localStorage.setItem('zenV8Game', JSON.stringify(gameData));
+            updateUI();
+        };
+
+        // --- LOGIN & PROFILE ---
+        document.getElementById('login-form').onsubmit = (e) => {
+            e.preventDefault();
+            gameData.name = document.getElementById('username').value;
+            save();
+            document.getElementById('login-view').classList.add('hidden');
+            document.getElementById('main-app').classList.remove('hidden');
+            document.getElementById('setting-name').value = gameData.name;
+            switchView('dashboard');
+            if(gameData.threeD) init3D();
+        };
+
+        function updateProfile() {
+            gameData.name = document.getElementById('setting-name').value;
+            save();
+            Swal.fire('Success', 'Profile Updated!', 'success');
+        }
+
+        function toggle3DEngine() {
+            gameData.threeD = document.getElementById('setting-3d').checked;
+            save();
+            location.reload();
+        }
+
+        function resetEverything() {
+            Swal.fire({
+                title: 'Are you sure?',
+                text: "This will wipe all your progress!",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                background: '#0f172a', color: '#fff'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    localStorage.clear();
+                    location.reload();
+                }
+            });
+        }
+
+        // --- NAVIGATION ---
+        function switchView(id) {
+            document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
+            document.getElementById('view-' + id).classList.add('active');
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById('nav-' + id).classList.add('active');
+            document.getElementById('view-title').innerText = id;
+
+            if(id === 'dashboard') renderDash();
+            if(id === 'kanban') renderKanban();
+            if(id === 'stats') renderChart();
+        }
+
+        // --- UI & LOGIC ---
+        function updateUI() {
+            document.getElementById('stat-active').innerText = tasks.filter(t => t.status !== 'done').length;
+            document.getElementById('stat-done').innerText = tasks.filter(t => t.status === 'done').length;
+            document.getElementById('stat-username').innerText = gameData.name.toUpperCase();
+            document.getElementById('xp-bar').style.width = (gameData.xp / 10) + '%';
+            document.getElementById('lvl-display').innerText = gameData.level;
+            document.getElementById('rank-name').innerText = gameData.rank;
+        }
+
+        function renderDash() {
+            document.getElementById('recent-list').innerHTML = tasks.slice(-5).reverse().map(t => `
+                <div class="flex items-center justify-between p-4 glass rounded-2xl border border-white/5">
+                    <span class="font-bold text-sm">${t.title}</span>
+                    <span class="text-[9px] px-2 py-1 bg-brand-500/10 text-brand-400 rounded-lg uppercase font-black">${t.status}</span>
+                </div>
+            `).join('');
+            updateUI();
+        }
+
+        function renderKanban() {
+            ['todo', 'progress', 'done'].forEach(status => {
+                const el = document.getElementById('col-' + status);
+                el.innerHTML = tasks.filter(t => t.status === status).map(t => `
+                    <div data-id="${t.id}" class="glass p-5 rounded-2xl border border-white/5 cursor-grab group shadow-xl">
+                        <div class="flex justify-between mb-3">
+                             <span class="text-[9px] font-black text-gray-600 uppercase">ID: ${t.id.toString().slice(-4)}</span>
+                             <button onclick="toggleZenMode('${t.title}')" class="text-brand-400 opacity-0 group-hover:opacity-100"><i class="ri-focus-3-line"></i></button>
+                        </div>
+                        <h4 class="font-bold text-white text-sm mb-4">${t.title}</h4>
+                        <div class="flex justify-between items-center text-[10px] font-bold">
+                            <span class="text-indigo-400">+100 XP</span>
+                            <button onclick="deleteTask(${t.id})" class="text-gray-700 hover:text-red-500"><i class="ri-delete-bin-line"></i></button>
+                        </div>
+                    </div>
+                `).join('');
+            });
+            initSortable();
+        }
+
+        function addNewTask() {
+            Swal.fire({ title: 'New Mission', input: 'text', background: '#0f172a', color: '#fff' }).then(res => {
+                if(res.value) {
+                    tasks.push({ id: Date.now(), title: res.value, status: 'todo' });
+                    save();
+                    if(document.getElementById('view-kanban').classList.contains('active')) renderKanban();
+                    else renderDash();
+                }
+            });
+        }
+
+        function aiGenerate() {
+            Swal.fire({ title: 'AI Planner', text: 'Enter target goal:', input: 'text', background: '#0f172a', color: '#fff' }).then(res => {
+                if(res.value) {
+                    const steps = [`Prepare ${res.value}`, `Execute ${res.value}`, `Finalize ${res.value}`];
+                    steps.forEach((s, i) => tasks.push({ id: Date.now()+i, title: s, status: 'todo' }));
+                    save();
+                    switchView('kanban');
+                }
+            });
+        }
+
+        function deleteTask(id) {
+            tasks = tasks.filter(t => t.id !== id);
+            save();
+            renderKanban();
+        }
+
+        function toggleZenMode(title = "Focus") {
+            document.body.classList.toggle('zen-active');
+            document.getElementById('zen-task-title').innerText = title;
+        }
+
+        function initSortable() {
+            ['col-todo', 'col-progress', 'col-done'].forEach(id => {
+                new Sortable(document.getElementById(id), {
+                    group: 'tasks',
+                    animation: 250,
+                    onEnd: (evt) => {
+                        const taskId = evt.item.dataset.id;
+                        const newStatus = evt.to.id.split('-')[1];
+                        const t = tasks.find(x => x.id == taskId);
+                        if(t.status !== 'done' && newStatus === 'done') {
+                            gameData.xp += 100;
+                            if(gameData.xp >= 1000) { gameData.level++; gameData.xp = 0; }
+                            confetti({ particleCount: 100, origin: { y: 0.7 } });
+                        }
+                        t.status = newStatus;
+                        save();
+                    }
+                });
+            });
+        }
+
+        function renderChart() {
+            const ctx = document.getElementById('prod-chart').getContext('2d');
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['M', 'T', 'W', 'T', 'F', 'S', 'S'],
+                    datasets: [{ label: 'Completed', data: [5, 10, 8, 15, 12, 20, 18], borderColor: '#6366f1', tension: 0.4 }]
+                },
+                options: { plugins: { legend: { display: false } }, scales: { y: { grid: { color: '#ffffff05' } } } }
+            });
+        }
+
+        function init3D() {
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+            const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('bg-canvas'), alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            const stars = new THREE.Points(
+                new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(3000).map(() => (Math.random()-0.5)*150), 3)),
+                new THREE.PointsMaterial({ size: 0.1, color: 0x6366f1 })
+            );
+            scene.add(stars); camera.position.z = 60;
+            const anim = () => { if(gameData.threeD) { requestAnimationFrame(anim); stars.rotation.y += 0.0005; renderer.render(scene, camera); } };
+            anim();
+        }
+    </script>
+</body>
+</html>
